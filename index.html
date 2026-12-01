@@ -1,0 +1,532 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visualisasi Harta Kekayaan Pejabat</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 14px;
+  background: #f4f6fa;
+  font-family: Arial, sans-serif;
+  color: #172033;
+}
+
+.chart-container {
+  max-width: 1100px;
+  margin: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 8px 35px rgba(20,35,60,.07);
+}
+
+.header {
+  margin-bottom: 25px;
+}
+
+.eyebrow {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
+
+h2 {
+  font-size: 23px;
+  margin: 0 0 8px;
+  letter-spacing: -.6px;
+}
+
+.subtitle {
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin: 25px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.chart-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  scrollbar-width: thin;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  min-width: 600px;
+  overflow: visible;
+}
+
+.axis-label {
+  fill: #8491a5;
+  font-size: 12px;
+}
+
+.lane-label {
+  font-size: 12px;
+  fill: #526176;
+  font-weight: 700;
+}
+
+.grid-line {
+  stroke: #e9edf3;
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+.series-line {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2000;
+  stroke-dashoffset: 2000;
+  animation: drawLine 2.5s ease forwards;
+}
+
+@keyframes drawLine {
+  to { stroke-dashoffset: 0; }
+}
+
+.point {
+  cursor: pointer;
+  opacity: 0;
+  animation: appear .5s ease forwards;
+  transition: transform .2s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.point:hover,
+.point:focus {
+  transform: scale(1.35);
+  outline: none;
+}
+
+@keyframes appear {
+  to { opacity: 1; }
+}
+
+.point-ring {
+  fill: white;
+  stroke-width: 3;
+}
+
+.tooltip {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  width: 235px;
+  padding: 17px;
+  background: #172033;
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.2);
+  pointer-events: none;
+  transform: translate(-50%, -110%);
+}
+
+.tooltip.show {
+  display: block;
+  animation: fadeIn .2s ease;
+}
+
+@keyframes fadeIn {
+  from {opacity:0; transform:translate(-50%,-100%)}
+  to {opacity:1; transform:translate(-50%,-110%)}
+}
+
+.tooltip-year {
+  font-size: 11px;
+  color: #aab7cc;
+  margin-bottom: 7px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.tooltip-name {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.tooltip-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #7dd3fc;
+  margin-bottom: 10px;
+  line-height: 1.3;
+}
+
+.tooltip-job {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+  border-top: 1px solid #344258;
+  padding-top: 9px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+  margin-top: 5px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f5;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+@media(max-width:600px) {
+  body {padding: 12px 8px}
+  .chart-container {padding: 18px 12px}
+  h2 {font-size: 19px}
+  .legend {gap: 13px;font-size: 11px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="chart-container">
+
+  <div class="header">
+    <div class="eyebrow">DATA VISUALIZATION · LHKPN</div>
+    <h2>Perjalanan Harta Kekayaan Pejabat</h2>
+    <div class="subtitle">
+      Perbandingan total harta kekayaan berdasarkan tahun pelaporan.
+      Klik setiap titik untuk melihat rincian data.
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <span class="legend-dot" style="background:#2563eb"></span>
+      Sugiono
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background:#e59b36"></span>
+      Andi Amran Sulaiman
+    </div>
+  </div>
+
+  <div class="chart-scroll" id="chartArea">
+
+    <div class="tooltip" id="tooltip">
+      <div class="tooltip-year" id="tipYear"></div>
+      <div class="tooltip-name" id="tipName"></div>
+      <div class="tooltip-value" id="tipValue"></div>
+      <div class="tooltip-job" id="tipJob"></div>
+    </div>
+
+    <svg id="chart" viewBox="0 0 1000 340"
+         role="img" aria-label="Grafik interaktif harta kekayaan pejabat dari 2014 hingga 2025">
+      <g id="grid"></g>
+      <g id="lines"></g>
+      <g id="points"></g>
+      <g id="labels"></g>
+    </svg>
+
+  </div>
+
+  <div class="hint">
+    ↔ Geser grafik jika menggunakan layar kecil · Klik titik untuk melihat detail
+  </div>
+
+  <div class="footer">
+    <span>Periode data: 2014–2025</span>
+    <span>Nilai dalam rupiah · Dibulatkan</span>
+  </div>
+
+</div>
+
+<script>
+const data = [
+  {
+    name: "Sugiono",
+    color: "#2563eb",
+    records: [
+      {year: 2019, value: 8509000000, job: "Anggota DPR RI"},
+      {year: 2022, value: 10205668000, job: "Anggota DPR RI"},
+      {year: 2023, value: 10994176184, job: "Anggota DPR RI"},
+      {year: 2025, value: 13153336184, job: "Menteri Luar Negeri"}
+    ]
+  },
+  {
+    name: "Andi Amran Sulaiman",
+    color: "#e59b36",
+    records: [
+      {year: 2014, value: 325269766352, job: "Menteri Pertanian"},
+      {year: 2017, value: 257010521799, job: "Menteri Pertanian"},
+      {year: 2018, value: 274902380449, job: "Menteri Pertanian"},
+      {year: 2019, value: 279580104564, job: "Menteri Pertanian"},
+      {year: 2023, value: 1196888974071, job: "Menteri Pertanian"},
+      {year: 2024, value: 124858211274, job: "Menteri Pertanian"},
+      {year: 2025, value: 1721413658505, job: "Menteri Pertanian"}
+    ]
+  }
+];
+
+// Pengaturan grafik
+const svgNS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("chart");
+const grid = document.getElementById("grid");
+const lines = document.getElementById("lines");
+const points = document.getElementById("points");
+const labels = document.getElementById("labels");
+
+const minYear = 2014;
+const maxYear = 2025;
+
+const left = 95;
+const right = 960;
+const top = 55;
+const bottom = 275;
+
+const x = year =>
+  left + (year-minYear)/(maxYear-minYear)*(right-left);
+
+// Dua jalur horizontal agar kedua tokoh mudah dibandingkan.
+const lanes = [115, 230];
+
+function element(tag, attrs, parent) {
+  const el = document.createElementNS(svgNS, tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    el.setAttribute(k,v);
+  }
+  parent.appendChild(el);
+  return el;
+}
+
+// Format nilai menjadi miliar atau triliun
+function formatRupiah(value) {
+  if (value >= 1e12) {
+    return "Rp " + (value/1e12).toLocaleString("id-ID", {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1
+    }) + " triliun";
+  }
+
+  if (value >= 1e9) {
+    return "Rp " + (value/1e9).toLocaleString("id-ID", {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1
+    }) + " miliar";
+  }
+
+  if (value >= 1e6) {
+    return "Rp " + (value/1e6).toLocaleString("id-ID", {
+      maximumFractionDigits: 1
+    }) + " juta";
+  }
+
+  return "Rp " + value.toLocaleString("id-ID");
+}
+
+// Garis kisi dan sumbu tahun
+for (let year=minYear; year<=maxYear; year++) {
+  const xpos = x(year);
+
+  element("line", {
+    x1:xpos, y1:top,
+    x2:xpos, y2:bottom+5,
+    class:"grid-line"
+  },grid);
+
+  const label = element("text", {
+    x:xpos, y:310,
+    "text-anchor":"middle",
+    class:"axis-label"
+  },labels);
+
+  label.textContent = year;
+}
+
+// Label jalur
+data.forEach((person,i) => {
+  const text = element("text", {
+    x:12,
+    y:lanes[i]+4,
+    class:"lane-label"
+  },labels);
+
+  text.textContent = i===0 ? "SUGIONO" : "ANDI AMRAN";
+});
+
+// Garis horizontal dasar
+lanes.forEach(y => {
+  element("line", {
+    x1:left,y1:y,
+    x2:right,y2:y,
+    stroke:"#edf0f5",
+    "stroke-width":2
+  },grid);
+});
+
+// Tooltip
+const tooltip = document.getElementById("tooltip");
+const area = document.getElementById("chartArea");
+
+function showTooltip(person, record, circle) {
+  document.getElementById("tipYear").textContent =
+    "TAHUN " + record.year;
+
+  document.getElementById("tipName").textContent =
+    person.name;
+
+  document.getElementById("tipValue").textContent =
+    formatRupiah(record.value);
+
+  document.getElementById("tipJob").textContent =
+    "Jabatan: " + record.job;
+
+  const rect = circle.getBoundingClientRect();
+  const parent = area.getBoundingClientRect();
+
+  const tooltipWidth = 235;
+  const center = rect.left - parent.left + rect.width/2;
+
+  const clamped = Math.max(
+    tooltipWidth/2 + 5,
+    Math.min(parent.width-tooltipWidth/2-5,center)
+  );
+
+  tooltip.style.left = clamped + "px";
+  tooltip.style.top =
+    (rect.top-parent.top + area.scrollTop) + "px";
+
+  tooltip.classList.add("show");
+}
+
+// Menggambar garis dan titik
+data.forEach((person,index) => {
+  const y = lanes[index];
+
+  const sorted = [...person.records].sort(
+    (a,b)=>a.year-b.year
+  );
+
+  const path = sorted.map((r,i)=>
+    (i===0?"M":"L")+x(r.year)+","+y
+  ).join(" ");
+
+  element("path", {
+    d:path,
+    stroke:person.color,
+    class:"series-line"
+  },lines);
+
+  sorted.forEach((record,i) => {
+    const xpos = x(record.year);
+
+    // Lingkaran luar
+    const circle = element("circle", {
+      cx:xpos,
+      cy:y,
+      r:8,
+      fill:person.color,
+      class:"point",
+      tabindex:"0",
+      role:"button",
+      "aria-label":
+        person.name+", "+record.year+", "+
+        formatRupiah(record.value)+", "+record.job,
+      style:"animation-delay:"+(1.2+i*.17)+"s"
+    },points);
+
+    // Lingkaran dalam
+    element("circle", {
+      cx:xpos,
+      cy:y,
+      r:3,
+      fill:"white",
+      "pointer-events":"none",
+      style:"opacity:0; animation:appear .5s ease "+
+        (1.2+i*.17)+"s forwards"
+    },points);
+
+    circle.addEventListener("click", e => {
+      e.stopPropagation();
+      showTooltip(person,record,circle);
+    });
+
+    circle.addEventListener("mouseenter", () => {
+      showTooltip(person,record,circle);
+    });
+
+    circle.addEventListener("focus", () => {
+      showTooltip(person,record,circle);
+    });
+
+    circle.addEventListener("mouseleave", () => {
+      tooltip.classList.remove("show");
+    });
+
+    circle.addEventListener("blur", () => {
+      tooltip.classList.remove("show");
+    });
+
+    circle.addEventListener("keydown", e => {
+      if(e.key==="Enter" || e.key===" ") {
+        e.preventDefault();
+        showTooltip(person,record,circle);
+      }
+    });
+  });
+});
+
+// Tutup popup ketika area kosong diklik
+area.addEventListener("click", e => {
+  if(!e.target.classList.contains("point")) {
+    tooltip.classList.remove("show");
+  }
+});
+
+// Sembunyikan popup ketika pengguna menggeser grafik
+area.addEventListener("scroll", () => {
+  tooltip.classList.remove("show");
+});
+</script>
+
+</body>
+</html>
