@@ -4,62 +4,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Visualisasi Harta Kekayaan Pejabat</title>
+<title>Perjalanan Harta Kekayaan Pejabat</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
   padding: 24px 14px;
-  background: #f4f6fa;
+  background: #f3f5fa;
   font-family: Arial, sans-serif;
   color: #172033;
 }
 
-.chart-container {
-  max-width: 1100px;
+.container {
+  max-width: 1150px;
   margin: auto;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 26px;
-  box-shadow: 0 8px 35px rgba(20,35,60,.07);
+  padding: 28px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 35px rgba(20,35,60,.06);
 }
 
-.header {
-  margin-bottom: 25px;
-}
+.header { margin-bottom: 20px; }
 
 .eyebrow {
   color: #64748b;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: bold;
   letter-spacing: 1.5px;
-  text-transform: uppercase;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
 }
 
 h2 {
-  font-size: 23px;
-  margin: 0 0 8px;
+  font-size: 24px;
+  margin: 0 0 9px;
   letter-spacing: -.6px;
 }
 
 .subtitle {
-  color: #718096;
   font-size: 13px;
+  color: #788497;
   line-height: 1.6;
 }
 
 .legend {
   display: flex;
-  flex-wrap: wrap;
   gap: 22px;
-  margin: 25px 0 12px;
+  flex-wrap: wrap;
+  margin: 23px 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: bold;
 }
 
 .legend-item {
@@ -74,30 +69,26 @@ h2 {
   border-radius: 50%;
 }
 
-.chart-scroll {
+.stage {
+  position: relative;
+  width: 100%;
+}
+
+.viewport {
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  position: relative;
   scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+  cursor: grab;
 }
 
-svg {
+.viewport:active { cursor: grabbing; }
+
+#chart {
   display: block;
-  width: 100%;
-  min-width: 600px;
-  overflow: visible;
-}
-
-.axis-label {
-  fill: #8491a5;
-  font-size: 12px;
-}
-
-.lane-label {
-  font-size: 12px;
-  fill: #526176;
-  font-weight: 700;
+  width: 1500px;
+  height: 550px;
 }
 
 .grid-line {
@@ -106,136 +97,150 @@ svg {
   stroke-dasharray: 4 5;
 }
 
-.series-line {
-  fill: none;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 2000;
-  stroke-dashoffset: 2000;
-  animation: drawLine 2.5s ease forwards;
+.axis-text {
+  fill: #8591a3;
+  font-size: 12px;
 }
 
-@keyframes drawLine {
-  to { stroke-dashoffset: 0; }
+.axis-title {
+  fill: #64748b;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.line {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .point {
   cursor: pointer;
-  opacity: 0;
-  animation: appear .5s ease forwards;
-  transition: transform .2s;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.point:hover,
-.point:focus {
-  transform: scale(1.35);
-  outline: none;
-}
-
-@keyframes appear {
-  to { opacity: 1; }
-}
-
-.point-ring {
-  fill: white;
+  transition: r .2s;
   stroke-width: 3;
+  stroke: white;
 }
+
+.point:hover { r: 10; }
 
 .tooltip {
-  display: none;
   position: absolute;
-  z-index: 10;
-  width: 235px;
+  z-index: 5;
+  display: none;
+  width: 245px;
   padding: 17px;
   background: #172033;
   color: white;
-  border-radius: 12px;
+  border-radius: 13px;
   box-shadow: 0 12px 30px rgba(0,0,0,.2);
   pointer-events: none;
-  transform: translate(-50%, -110%);
+  transform: translate(-50%, -105%);
 }
 
 .tooltip.show {
   display: block;
-  animation: fadeIn .2s ease;
+  animation: fade .2s ease;
 }
 
-@keyframes fadeIn {
-  from {opacity:0; transform:translate(-50%,-100%)}
-  to {opacity:1; transform:translate(-50%,-110%)}
+@keyframes fade {
+  from {opacity:0; transform:translate(-50%,-95%)}
+  to {opacity:1; transform:translate(-50%,-105%)}
 }
 
-.tooltip-year {
+.tip-year {
   font-size: 11px;
   color: #aab7cc;
-  margin-bottom: 7px;
+  font-weight: bold;
   letter-spacing: 1px;
-  font-weight: 700;
+  margin-bottom: 8px;
 }
 
-.tooltip-name {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 10px;
+.tip-name {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 12px;
+  line-height: 1.4;
 }
 
-.tooltip-value {
-  font-size: 22px;
-  font-weight: 800;
+.tip-value {
+  font-size: 21px;
+  font-weight: bold;
   color: #7dd3fc;
-  margin-bottom: 10px;
-  line-height: 1.3;
+  line-height: 1.4;
+  margin-bottom: 11px;
 }
 
-.tooltip-job {
+.tip-job {
+  padding-top: 10px;
+  border-top: 1px solid #344258;
+  color: #cbd5e1;
   font-size: 12px;
   line-height: 1.5;
-  color: #cbd5e1;
-  border-top: 1px solid #344258;
-  padding-top: 9px;
 }
 
-.hint {
+.scroll-info {
+  text-align: center;
   font-size: 12px;
   color: #94a3b8;
-  text-align: center;
-  margin-top: 5px;
+  margin: 13px 0;
+}
+
+.progress-track {
+  height: 4px;
+  border-radius: 10px;
+  background: #edf0f5;
+  overflow: hidden;
+  margin-top: 15px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: #2563eb;
+  border-radius: 10px;
+  transition: width .08s linear;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-top: 8px;
 }
 
 .footer {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
-  margin-top: 22px;
-  padding-top: 15px;
   border-top: 1px solid #edf0f5;
+  padding-top: 17px;
+  margin-top: 23px;
   color: #94a3b8;
   font-size: 11px;
 }
 
 @media(max-width:600px) {
-  body {padding: 12px 8px}
-  .chart-container {padding: 18px 12px}
-  h2 {font-size: 19px}
-  .legend {gap: 13px;font-size: 11px}
+  body {padding: 10px 7px}
+  .container {padding: 19px 13px}
+  h2 {font-size: 20px}
+  #chart {height: 480px}
 }
 </style>
 </head>
 
 <body>
 
-<div class="chart-container">
+<div class="container">
 
   <div class="header">
     <div class="eyebrow">DATA VISUALIZATION · LHKPN</div>
     <h2>Perjalanan Harta Kekayaan Pejabat</h2>
     <div class="subtitle">
-      Perbandingan total harta kekayaan berdasarkan tahun pelaporan.
-      Klik setiap titik untuk melihat rincian data.
+      Perbandingan perubahan total harta kekayaan berdasarkan tahun pelaporan.
+      Gunakan scroll mouse untuk menjelajahi grafik dari kiri ke kanan.
     </div>
   </div>
 
@@ -250,282 +255,449 @@ svg {
     </div>
   </div>
 
-  <div class="chart-scroll" id="chartArea">
+  <div class="stage" id="stage">
 
-    <div class="tooltip" id="tooltip">
-      <div class="tooltip-year" id="tipYear"></div>
-      <div class="tooltip-name" id="tipName"></div>
-      <div class="tooltip-value" id="tipValue"></div>
-      <div class="tooltip-job" id="tipJob"></div>
+    <div class="viewport" id="viewport">
+
+      <svg id="chart"
+           viewBox="0 0 1500 550"
+           xmlns="http://www.w3.org/2000/svg">
+
+        <defs>
+          <linearGradient id="blueFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2563eb" stop-opacity=".17"/>
+            <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+          </linearGradient>
+
+          <linearGradient id="orangeFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e59b36" stop-opacity=".17"/>
+            <stop offset="100%" stop-color="#e59b36" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <g id="grid"></g>
+        <g id="areas"></g>
+        <g id="lines"></g>
+        <g id="points"></g>
+        <g id="labels"></g>
+
+      </svg>
+
     </div>
 
-    <svg id="chart" viewBox="0 0 1000 340"
-         role="img" aria-label="Grafik interaktif harta kekayaan pejabat dari 2014 hingga 2025">
-      <g id="grid"></g>
-      <g id="lines"></g>
-      <g id="points"></g>
-      <g id="labels"></g>
-    </svg>
+    <div class="tooltip" id="tooltip">
+      <div class="tip-year" id="tipYear"></div>
+      <div class="tip-name" id="tipName"></div>
+      <div class="tip-value" id="tipValue"></div>
+      <div class="tip-job" id="tipJob"></div>
+    </div>
 
   </div>
 
-  <div class="hint">
-    ↔ Geser grafik jika menggunakan layar kecil · Klik titik untuk melihat detail
+  <div class="scroll-info">
+    ↔ Gulir roda mouse ke bawah untuk bergerak ke kanan, ke atas untuk kembali.
+    Klik titik untuk melihat rincian.
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="progress-label">
+    <span>2014 · Awal perjalanan</span>
+    <span>2025 · Data terbaru</span>
   </div>
 
   <div class="footer">
     <span>Periode data: 2014–2025</span>
-    <span>Nilai dalam rupiah · Dibulatkan</span>
+    <span>Nilai kekayaan dalam rupiah · Skala logaritmik</span>
   </div>
 
 </div>
 
 <script>
+(() => {
+
 const data = [
   {
     name: "Sugiono",
     color: "#2563eb",
+    fill: "url(#blueFill)",
     records: [
-      {year: 2019, value: 8509000000, job: "Anggota DPR RI"},
-      {year: 2022, value: 10205668000, job: "Anggota DPR RI"},
-      {year: 2023, value: 10994176184, job: "Anggota DPR RI"},
-      {year: 2025, value: 13153336184, job: "Menteri Luar Negeri"}
+      {year:2019,value:8509000000,job:"Anggota DPR RI"},
+      {year:2022,value:10205668000,job:"Anggota DPR RI"},
+      {year:2023,value:10994176184,job:"Anggota DPR RI"},
+      {year:2025,value:13153336184,job:"Menteri Luar Negeri"}
     ]
   },
   {
     name: "Andi Amran Sulaiman",
     color: "#e59b36",
+    fill: "url(#orangeFill)",
     records: [
-      {year: 2014, value: 325269766352, job: "Menteri Pertanian"},
-      {year: 2017, value: 257010521799, job: "Menteri Pertanian"},
-      {year: 2018, value: 274902380449, job: "Menteri Pertanian"},
-      {year: 2019, value: 279580104564, job: "Menteri Pertanian"},
-      {year: 2023, value: 1196888974071, job: "Menteri Pertanian"},
-      {year: 2024, value: 124858211274, job: "Menteri Pertanian"},
-      {year: 2025, value: 1721413658505, job: "Menteri Pertanian"}
+      {year:2014,value:325269766352,job:"Menteri Pertanian"},
+      {year:2017,value:257010521799,job:"Menteri Pertanian"},
+      {year:2018,value:274902380449,job:"Menteri Pertanian"},
+      {year:2019,value:279580104564,job:"Menteri Pertanian"},
+      {year:2023,value:1196888974071,job:"Menteri Pertanian"},
+      {year:2024,value:1248582112748,job:"Menteri Pertanian"},
+      {year:2025,value:1721413658505,job:"Menteri Pertanian"}
     ]
   }
 ];
 
-// Pengaturan grafik
-const svgNS = "http://www.w3.org/2000/svg";
+const NS = "http://www.w3.org/2000/svg";
+
 const svg = document.getElementById("chart");
 const grid = document.getElementById("grid");
+const areas = document.getElementById("areas");
 const lines = document.getElementById("lines");
 const points = document.getElementById("points");
 const labels = document.getElementById("labels");
 
+const viewport = document.getElementById("viewport");
+const stage = document.getElementById("stage");
+const tooltip = document.getElementById("tooltip");
+
+const progressBar = document.getElementById("progressBar");
+
+const W = 1500;
+const H = 550;
+
+const left = 115;
+const right = 1430;
+const top = 65;
+const bottom = 440;
+
 const minYear = 2014;
 const maxYear = 2025;
 
-const left = 95;
-const right = 960;
-const top = 55;
-const bottom = 275;
+const minValue = 1e9;
+const maxValue = 2e12;
 
-const x = year =>
-  left + (year-minYear)/(maxYear-minYear)*(right-left);
+const log = n => Math.log10(n);
 
-// Dua jalur horizontal agar kedua tokoh mudah dibandingkan.
-const lanes = [115, 230];
-
-function element(tag, attrs, parent) {
-  const el = document.createElementNS(svgNS, tag);
-  for (const [k,v] of Object.entries(attrs)) {
-    el.setAttribute(k,v);
-  }
-  parent.appendChild(el);
-  return el;
+function X(year) {
+  return left +
+    (year-minYear)/(maxYear-minYear)*(right-left);
 }
 
-// Format nilai menjadi miliar atau triliun
-function formatRupiah(value) {
-  if (value >= 1e12) {
-    return "Rp " + (value/1e12).toLocaleString("id-ID", {
-      maximumFractionDigits: 1,
-      minimumFractionDigits: 1
+function Y(value) {
+  return bottom -
+    (log(value)-log(minValue)) /
+    (log(maxValue)-log(minValue)) *
+    (bottom-top);
+}
+
+function el(tag,attrs,parent) {
+  const node = document.createElementNS(NS,tag);
+
+  Object.entries(attrs).forEach(([k,v]) => {
+    node.setAttribute(k,v);
+  });
+
+  parent.appendChild(node);
+  return node;
+}
+
+function rupiah(value) {
+  if(value >= 1e12) {
+    return "Rp " + (value/1e12).toLocaleString("id-ID",{
+      maximumFractionDigits:1
     }) + " triliun";
   }
 
-  if (value >= 1e9) {
-    return "Rp " + (value/1e9).toLocaleString("id-ID", {
-      maximumFractionDigits: 1,
-      minimumFractionDigits: 1
+  if(value >= 1e9) {
+    return "Rp " + (value/1e9).toLocaleString("id-ID",{
+      maximumFractionDigits:1
     }) + " miliar";
-  }
-
-  if (value >= 1e6) {
-    return "Rp " + (value/1e6).toLocaleString("id-ID", {
-      maximumFractionDigits: 1
-    }) + " juta";
   }
 
   return "Rp " + value.toLocaleString("id-ID");
 }
 
-// Garis kisi dan sumbu tahun
-for (let year=minYear; year<=maxYear; year++) {
-  const xpos = x(year);
+// Membuat sumbu Y logaritmik
+const ticks = [
+  {value:1e9,label:"Rp 1 M"},
+  {value:1e10,label:"Rp 10 M"},
+  {value:1e11,label:"Rp 100 M"},
+  {value:1e12,label:"Rp 1 T"}
+];
 
-  element("line", {
-    x1:xpos, y1:top,
-    x2:xpos, y2:bottom+5,
+ticks.forEach(t => {
+  const y = Y(t.value);
+
+  el("line",{
+    x1:left,y1:y,
+    x2:right,y2:y,
     class:"grid-line"
   },grid);
 
-  const label = element("text", {
-    x:xpos, y:310,
-    "text-anchor":"middle",
-    class:"axis-label"
+  const text = el("text",{
+    x:left-15,
+    y:y+4,
+    "text-anchor":"end",
+    class:"axis-text"
   },labels);
 
-  label.textContent = year;
-}
-
-// Label jalur
-data.forEach((person,i) => {
-  const text = element("text", {
-    x:12,
-    y:lanes[i]+4,
-    class:"lane-label"
-  },labels);
-
-  text.textContent = i===0 ? "SUGIONO" : "ANDI AMRAN";
+  text.textContent = t.label;
 });
 
-// Garis horizontal dasar
-lanes.forEach(y => {
-  element("line", {
-    x1:left,y1:y,
-    x2:right,y2:y,
-    stroke:"#edf0f5",
-    "stroke-width":2
+// Sumbu tahun
+for(let year=minYear;year<=maxYear;year++) {
+
+  const x = X(year);
+
+  el("line",{
+    x1:x,y1:top,
+    x2:x,y2:bottom,
+    class:"grid-line"
   },grid);
-});
 
-// Tooltip
-const tooltip = document.getElementById("tooltip");
-const area = document.getElementById("chartArea");
+  const text = el("text",{
+    x:x,
+    y:bottom+29,
+    "text-anchor":"middle",
+    class:"axis-text"
+  },labels);
 
-function showTooltip(person, record, circle) {
-  document.getElementById("tipYear").textContent =
-    "TAHUN " + record.year;
-
-  document.getElementById("tipName").textContent =
-    person.name;
-
-  document.getElementById("tipValue").textContent =
-    formatRupiah(record.value);
-
-  document.getElementById("tipJob").textContent =
-    "Jabatan: " + record.job;
-
-  const rect = circle.getBoundingClientRect();
-  const parent = area.getBoundingClientRect();
-
-  const tooltipWidth = 235;
-  const center = rect.left - parent.left + rect.width/2;
-
-  const clamped = Math.max(
-    tooltipWidth/2 + 5,
-    Math.min(parent.width-tooltipWidth/2-5,center)
-  );
-
-  tooltip.style.left = clamped + "px";
-  tooltip.style.top =
-    (rect.top-parent.top + area.scrollTop) + "px";
-
-  tooltip.classList.add("show");
+  text.textContent = year;
 }
 
-// Menggambar garis dan titik
-data.forEach((person,index) => {
-  const y = lanes[index];
+// Judul sumbu
+const yTitle = el("text",{
+  x:25,y:250,
+  transform:"rotate(-90 25 250)",
+  class:"axis-title",
+  "text-anchor":"middle"
+},labels);
 
-  const sorted = [...person.records].sort(
+yTitle.textContent = "TOTAL HARTA KEKAYAAN (LOG)";
+
+const xTitle = el("text",{
+  x:(left+right)/2,
+  y:510,
+  class:"axis-title",
+  "text-anchor":"middle"
+},labels);
+
+xTitle.textContent = "TAHUN PELAPORAN";
+
+// Membuat grafik garis
+const pointElements = [];
+
+data.forEach(person => {
+
+  const records = [...person.records].sort(
     (a,b)=>a.year-b.year
   );
 
-  const path = sorted.map((r,i)=>
-    (i===0?"M":"L")+x(r.year)+","+y
+  const coords = records.map(r => ({
+    x:X(r.year),
+    y:Y(r.value),
+    record:r
+  }));
+
+  const path = coords.map((p,i) =>
+    (i===0?"M":"L")+p.x+","+p.y
   ).join(" ");
 
-  element("path", {
+  // Area transparan di bawah grafik
+  const areaPath =
+    path +
+    ` L ${coords[coords.length-1].x} ${bottom}` +
+    ` L ${coords[0].x} ${bottom} Z`;
+
+  el("path",{
+    d:areaPath,
+    fill:person.fill,
+    class:"area"
+  },areas);
+
+  // Garis grafik
+  const line = el("path",{
     d:path,
     stroke:person.color,
-    class:"series-line"
+    class:"line"
   },lines);
 
-  sorted.forEach((record,i) => {
-    const xpos = x(record.year);
+  const length = line.getTotalLength();
 
-    // Lingkaran luar
-    const circle = element("circle", {
-      cx:xpos,
-      cy:y,
-      r:8,
+  line.style.strokeDasharray = length;
+  line.style.strokeDashoffset = length;
+
+  // Titik data
+  coords.forEach(p => {
+
+    const circle = el("circle",{
+      cx:p.x,
+      cy:p.y,
+      r:7,
       fill:person.color,
       class:"point",
       tabindex:"0",
       role:"button",
       "aria-label":
-        person.name+", "+record.year+", "+
-        formatRupiah(record.value)+", "+record.job,
-      style:"animation-delay:"+(1.2+i*.17)+"s"
+        person.name+", "+p.record.year+", "+
+        rupiah(p.record.value)
     },points);
 
-    // Lingkaran dalam
-    element("circle", {
-      cx:xpos,
-      cy:y,
-      r:3,
-      fill:"white",
-      "pointer-events":"none",
-      style:"opacity:0; animation:appear .5s ease "+
-        (1.2+i*.17)+"s forwards"
-    },points);
+    pointElements.push({
+      circle,
+      x:p.x,
+      line,
+      length
+    });
 
-    circle.addEventListener("click", e => {
+    const open = () => {
+      document.getElementById("tipYear").textContent =
+        "TAHUN "+p.record.year;
+
+      document.getElementById("tipName").textContent =
+        person.name;
+
+      document.getElementById("tipValue").textContent =
+        rupiah(p.record.value);
+
+      document.getElementById("tipJob").textContent =
+        "Jabatan: "+p.record.job;
+
+      const rect = circle.getBoundingClientRect();
+      const parent = stage.getBoundingClientRect();
+
+      const tipWidth = 245;
+
+      const cx = rect.left-parent.left+rect.width/2;
+
+      const clamped = Math.max(
+        tipWidth/2+5,
+        Math.min(stage.clientWidth-tipWidth/2-5,cx)
+      );
+
+      tooltip.style.left = clamped+"px";
+
+      tooltip.style.top =
+        (rect.top-parent.top)+"px";
+
+      tooltip.classList.add("show");
+    };
+
+    circle.addEventListener("click",e => {
       e.stopPropagation();
-      showTooltip(person,record,circle);
+      open();
     });
 
-    circle.addEventListener("mouseenter", () => {
-      showTooltip(person,record,circle);
-    });
-
-    circle.addEventListener("focus", () => {
-      showTooltip(person,record,circle);
-    });
-
-    circle.addEventListener("mouseleave", () => {
-      tooltip.classList.remove("show");
-    });
-
-    circle.addEventListener("blur", () => {
-      tooltip.classList.remove("show");
-    });
-
-    circle.addEventListener("keydown", e => {
+    circle.addEventListener("keydown",e => {
       if(e.key==="Enter" || e.key===" ") {
         e.preventDefault();
-        showTooltip(person,record,circle);
+        open();
       }
     });
+
   });
+
 });
 
-// Tutup popup ketika area kosong diklik
-area.addEventListener("click", e => {
+// Animasi berdasarkan posisi scroll
+function updateGraph() {
+
+  const total = viewport.scrollWidth-viewport.clientWidth;
+
+  const progress = total <= 0 ? 1 :
+    Math.max(0,Math.min(1,viewport.scrollLeft/total));
+
+  // Progres visual mengikuti posisi scroll.
+  const reveal = Math.min(
+    1,
+    (viewport.scrollLeft+viewport.clientWidth) /
+    viewport.scrollWidth
+  );
+
+  data.forEach(person => {
+    const line = [...lines.children][data.indexOf(person)];
+    const length = line.getTotalLength();
+
+    line.style.strokeDashoffset =
+      length*(1-reveal);
+  });
+
+  // Munculkan titik ketika bagian grafiknya sudah terjangkau.
+  pointElements.forEach(p => {
+    const visibleEnd =
+      left+(right-left)*reveal;
+
+    p.circle.style.opacity =
+      p.x <= visibleEnd ? "1" : "0";
+  });
+
+  progressBar.style.width =
+    (progress*100)+"%";
+}
+
+// Scroll mouse vertikal menjadi gerakan horizontal
+viewport.addEventListener("wheel",e => {
+
+  const maxScroll =
+    viewport.scrollWidth-viewport.clientWidth;
+
+  if(maxScroll <= 0) return;
+
+  const delta = Math.abs(e.deltaX)>Math.abs(e.deltaY)
+    ? e.deltaX
+    : e.deltaY;
+
+  if(delta !== 0) {
+    e.preventDefault();
+
+    viewport.scrollLeft += delta;
+    tooltip.classList.remove("show");
+  }
+
+},{passive:false});
+
+// Update ketika pengguna menggeser scrollbar atau touch
+viewport.addEventListener("scroll",() => {
+  updateGraph();
+  tooltip.classList.remove("show");
+});
+
+// Geser dengan mouse drag
+let dragging = false;
+let startX = 0;
+let initialScroll = 0;
+
+viewport.addEventListener("pointerdown",e => {
+  if(e.pointerType==="touch") return;
+
+  dragging = true;
+  startX = e.clientX;
+  initialScroll = viewport.scrollLeft;
+});
+
+window.addEventListener("pointerup",() => {
+  dragging = false;
+});
+
+viewport.addEventListener("pointermove",e => {
+  if(!dragging) return;
+
+  viewport.scrollLeft =
+    initialScroll-(e.clientX-startX);
+});
+
+// Tutup popup jika klik area kosong
+stage.addEventListener("click",e => {
   if(!e.target.classList.contains("point")) {
     tooltip.classList.remove("show");
   }
 });
 
-// Sembunyikan popup ketika pengguna menggeser grafik
-area.addEventListener("scroll", () => {
-  tooltip.classList.remove("show");
-});
+// Posisi awal
+updateGraph();
+
+window.addEventListener("resize",updateGraph);
+
+})();
 </script>
 
 </body>
