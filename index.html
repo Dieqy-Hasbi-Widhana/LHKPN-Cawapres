@@ -14,7 +14,7 @@
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:12px;color:#1e293b}
   .legend span{display:flex;align-items:center;gap:6px}
   .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
-  .wrap{position:relative}
+  .wrap{position:relative;width:100%;overflow:hidden}
   svg{width:100%;height:auto;display:block;overflow:hidden}
   .grid{stroke:#e2e8f0}
   .axis text{fill:#475569;font-size:12px}
@@ -36,6 +36,20 @@
   .pop.down.show{opacity:1;transform:translate(-50%,16px)}
   .pop .job{color:#475569}
   .pop .val{font-size:14px;font-weight:700;color:#0f172a}
+
+  /* ====== Tampilan mobile ====== */
+  @media (max-width:600px){
+    body{padding:8px}
+    .card{padding:12px}
+    h1{font-size:18px}
+    p.sub{font-size:12px;margin-bottom:10px}
+    .legend{font-size:12px;gap:10px;margin-bottom:8px}
+    .legend i{width:10px;height:10px}
+    .axis text{font-size:10px}
+    .line{stroke-width:2.5}
+    .pop{font-size:10px;padding:4px 7px;border-radius:8px}
+    .pop .val{font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -69,14 +83,23 @@ const DATA = [
 const DUR   = 7000;   // durasi gerakan kiri → kanan (milidetik). Perbesar agar lebih pelan
 const PAUSE = 2000;   // jeda sebelum mengulang (milidetik)
 
-const W=900,H=500,L=80,R=60,T=70,B=50;
+// Ukuran dihitung ulang sesuai lebar layar
+let W=900, H=500, L=80, R=60, T=70, B=50, mobile=false;
 const years = DATA.flatMap(s=>s.pts.map(p=>p[0]));
 const x0=Math.min(...years), x1=Math.max(...years);
-const X = y => L + (y-x0)/(x1-x0)*(W-L-R);
 const yMin=2e9, yMax=3e12, ticks=[1e10,1e11,1e12];
+const X = y => L + (y-x0)/(x1-x0)*(W-L-R);
 const Y = v => T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B);
 
-let raf=null, timer=null, stopped=false, items=[];
+let raf=null, timer=null, stopped=false, items=[], lastWidth=0;
+
+function layout(){
+  const w = Math.floor(document.getElementById("wrap").clientWidth) || 360;
+  W = w;
+  mobile = w < 600;
+  if (mobile){ L=66; R=20; T=60; B=40; H=Math.round(w*1.05)+40; }
+  else       { L=80; R=60; T=70; B=50; H=500; }
+}
 
 function rupiah(v){
   const f = n => n.toFixed(1).replace(".", ",").replace(/,0$/, "");
@@ -86,14 +109,16 @@ function rupiah(v){
 }
 
 function render(){
-  let s = `<svg viewBox="0 0 ${W} ${H}">
+  layout();
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
     <defs><clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="${H}"/></clipPath></defs>`;
   ticks.forEach(t=>{
     s += `<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/>
-          <g class="axis"><text x="${L-10}" y="${Y(t)+4}" text-anchor="end">${rupiah(t)}</text></g>`;
+          <g class="axis"><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${rupiah(t)}</text></g>`;
   });
   for(let y=x0;y<=x1;y++){
-    s += `<g class="axis"><text x="${X(y)}" y="${H-B+24}" text-anchor="middle">${y}</text></g>
+    const label = mobile ? "’"+String(y).slice(2) : y;
+    s += `<g class="axis"><text x="${X(y)}" y="${H-B+(mobile?20:24)}" text-anchor="middle">${label}</text></g>
           <line class="grid" x1="${X(y)}" x2="${X(y)}" y1="${H-B}" y2="${H-B+5}"/>`;
   }
   let dots="", pops="";
@@ -103,10 +128,10 @@ function render(){
     s += `<path class="line" clip-path="url(#reveal)" d="${d}" stroke="${ser.color}"/>`;
     pts.forEach((p,i)=>{
       const cx=X(p[0]), cy=Y(p[1]);
-      dots += `<circle class="dot" data-x="${cx}" r="7" cx="${cx}" cy="${cy}" fill="${ser.color}" stroke="#ffffff" stroke-width="2.5"/>`;
+      dots += `<circle class="dot" data-x="${cx}" r="${mobile?5.5:7}" cx="${cx}" cy="${cy}" fill="${ser.color}" stroke="#ffffff" stroke-width="${mobile?2:2.5}"/>`;
       // popup bergantian atas/bawah agar tidak saling menumpuk
       const pos = (i%2===0) ? "up" : "down";
-      pops += `<div class="pop ${pos}" data-x="${cx}" style="left:${cx/W*100}%;top:${cy/H*100}%;border-left-color:${ser.color}">
+      pops += `<div class="pop ${pos}" data-x="${cx}" data-cx="${cx}" style="left:${cx}px;top:${cy}px;border-left-color:${ser.color}">
                  <div class="job">${p[2]} · ${p[0]}</div>
                  <div class="val">${rupiah(p[1])}</div>
                </div>`;
@@ -114,9 +139,18 @@ function render(){
   });
   s += dots + `</svg>`;
   document.getElementById("chart").innerHTML = s;
-  document.getElementById("pops").innerHTML = pops;
-  items = [...document.querySelectorAll("#chart .dot, #pops .pop")];
+  const popsEl = document.getElementById("pops");
+  popsEl.innerHTML = pops;
+  popsEl.style.height = H + "px";
 
+  // Jaga agar popup tidak keluar dari tepi layar
+  popsEl.querySelectorAll(".pop").forEach(el=>{
+    const half = el.offsetWidth/2;
+    const cx = +el.dataset.cx;
+    el.style.left = Math.min(Math.max(cx, half+2), W-half-2) + "px";
+  });
+
+  items = [...document.querySelectorAll("#chart .dot, #pops .pop")];
   document.querySelectorAll(".dot").forEach(el=>{
     el.addEventListener("click",()=>stopAll());
   });
@@ -130,6 +164,7 @@ function update(cx){
 function run(){
   cancelAnimationFrame(raf); clearTimeout(timer);
   render();
+  lastWidth = W;
   const t0=performance.now(), xs=X(x0), xe=X(x1);
   const step = now=>{
     const p=Math.min(1,(now-t0)/DUR);
@@ -146,6 +181,18 @@ function stopAll(){
   cancelAnimationFrame(raf); clearTimeout(timer);
   update(W);
 }
+
+// Gambar ulang saat lebar layar berubah (rotasi HP / resize), bukan saat scroll
+let rt=null;
+window.addEventListener("resize", ()=>{
+  clearTimeout(rt);
+  rt=setTimeout(()=>{
+    const w = Math.floor(document.getElementById("wrap").clientWidth);
+    if (w === lastWidth) return;
+    if (stopped){ render(); lastWidth=W; update(W); }
+    else run();
+  }, 200);
+});
 
 document.getElementById("legend").innerHTML =
   DATA.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
