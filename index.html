@@ -18,32 +18,34 @@
   svg{width:100%;height:auto;display:block;overflow:hidden}
   .grid{stroke:#e2e8f0}
   .axis text{fill:#475569;font-size:12px}
-  .line{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;
-    stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--dur) linear forwards}
-  @keyframes draw{to{stroke-dashoffset:0}}
-  .dot{cursor:pointer;opacity:0;transform-box:fill-box;transform-origin:center;
-    animation:pop .4s ease-out forwards;transition:r .15s}
-  .dot:hover{r:10}
-  @keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
-  /* Setelah diklik: animasi berhenti dan grafik tampil lengkap */
-  svg.done .line{animation:none;stroke-dashoffset:0}
-  svg.done .dot{animation:none;opacity:1;transform:none}
-  #tip{position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-100%);
-    background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;
-    font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(15,23,42,.18);transition:opacity .15s;z-index:5}
-  #tip b{display:block;font-size:14px}
-  #tip .val{font-size:16px;font-weight:700;margin-top:2px;color:#0f172a}
-  #tip .full{color:#64748b;font-size:11px}
+  .line{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+
+  .dot{cursor:pointer;opacity:0;pointer-events:none;transform-box:fill-box;transform-origin:center;
+    transform:scale(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+  .dot.show{opacity:1;transform:scale(1);pointer-events:auto}
+  .dot.show:hover{transform:scale(1.35)}
+
+  #pops{position:absolute;inset:0;pointer-events:none}
+  .pop{position:absolute;opacity:0;white-space:nowrap;background:#ffffff;color:#1e293b;
+    border:1px solid #cbd5e1;border-left-width:4px;border-radius:10px;padding:6px 10px;
+    font-size:12px;line-height:1.4;box-shadow:0 6px 18px rgba(15,23,42,.14);
+    transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+  .pop.up{transform:translate(-50%,calc(-100% - 6px))}
+  .pop.up.show{opacity:1;transform:translate(-50%,calc(-100% - 16px))}
+  .pop.down{transform:translate(-50%,6px)}
+  .pop.down.show{opacity:1;transform:translate(-50%,16px)}
+  .pop .job{color:#475569}
+  .pop .val{font-size:14px;font-weight:700;color:#0f172a}
 </style>
 </head>
 <body>
 <div class="card">
   <h1>Perkembangan Total Harta Kekayaan</h1>
-  <p class="sub">Arahkan kursor (atau ketuk) pada titik untuk melihat jabatan dan nilai harta.</p>
+  <p class="sub">Klik salah satu titik untuk menghentikan animasi.</p>
   <div class="legend" id="legend"></div>
   <div class="wrap" id="wrap">
-    <div id="tip"></div>
     <div id="chart"></div>
+    <div id="pops"></div>
   </div>
 </div>
 
@@ -64,11 +66,17 @@ const DATA = [
     [2025, 1721413658505,   "Menteri Pertanian"] ]}
 ];
 
-const DUR = 3.2;        // durasi animasi kiri → kanan (detik)
-const PAUSE = 2000;     // jeda sebelum mengulang (milidetik)
-let timer = null;
-let stopped = false;    // true setelah pengguna mengklik sebuah titik
-let pinned = null;      // titik yang sedang dipilih
+const DUR   = 7000;   // durasi gerakan kiri → kanan (milidetik). Perbesar agar lebih pelan
+const PAUSE = 2000;   // jeda sebelum mengulang (milidetik)
+
+const W=900,H=500,L=80,R=60,T=70,B=50;
+const years = DATA.flatMap(s=>s.pts.map(p=>p[0]));
+const x0=Math.min(...years), x1=Math.max(...years);
+const X = y => L + (y-x0)/(x1-x0)*(W-L-R);
+const yMin=2e9, yMax=3e12, ticks=[1e10,1e11,1e12];
+const Y = v => T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B);
+
+let raf=null, timer=null, stopped=false, items=[];
 
 function rupiah(v){
   const f = n => n.toFixed(1).replace(".", ",").replace(/,0$/, "");
@@ -76,104 +84,73 @@ function rupiah(v){
   if (v >= 1e9)  return "Rp " + f(v/1e9)  + " miliar";
   return "Rp " + f(v/1e6) + " juta";
 }
-function rupiahPenuh(v){ return "Rp " + v.toLocaleString("id-ID"); }
 
 function render(){
-  const W=900,H=480,L=80,R=30,T=30,B=50;
-  const years = DATA.flatMap(s=>s.pts.map(p=>p[0]));
-  const x0=Math.min(...years), x1=Math.max(...years);
-  const X = y => L + (y-x0)/(x1-x0)*(W-L-R);
-
-  const yMin=5e9, yMax=3e12, ticks=[1e10,1e11,1e12];
-  const Y = v => T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B);
-
-  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}">
+    <defs><clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="${H}"/></clipPath></defs>`;
   ticks.forEach(t=>{
     s += `<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/>
           <g class="axis"><text x="${L-10}" y="${Y(t)+4}" text-anchor="end">${rupiah(t)}</text></g>`;
   });
   for(let y=x0;y<=x1;y++){
-    s += `<g class="axis"><text x="${X(y)}" y="${H-B+24}" text-anchor="middle">${y}</text></g>`;
-    s += `<line class="grid" x1="${X(y)}" x2="${X(y)}" y1="${H-B}" y2="${H-B+5}"/>`;
+    s += `<g class="axis"><text x="${X(y)}" y="${H-B+24}" text-anchor="middle">${y}</text></g>
+          <line class="grid" x1="${X(y)}" x2="${X(y)}" y1="${H-B}" y2="${H-B+5}"/>`;
   }
+  let dots="", pops="";
   DATA.forEach(ser=>{
     const pts = ser.pts.slice().sort((a,b)=>a[0]-b[0]);
-    const startFrac = (pts[0][0]-x0)/(x1-x0);
-    const endFrac   = (pts[pts.length-1][0]-x0)/(x1-x0);
     const d = pts.map((p,i)=>(i?"L":"M")+X(p[0])+" "+Y(p[1])).join(" ");
-    s += `<path class="line" pathLength="1" d="${d}" stroke="${ser.color}"
-            style="--dur:${(endFrac-startFrac)*DUR}s;animation-delay:${startFrac*DUR}s"/>`;
-    pts.forEach(p=>{
-      const delay = ((p[0]-x0)/(x1-x0))*DUR;
-      s += `<circle class="dot" r="7" cx="${X(p[0])}" cy="${Y(p[1])}" fill="${ser.color}"
-              stroke="#ffffff" stroke-width="2.5" style="animation-delay:${delay}s"
-              data-name="${ser.name}" data-year="${p[0]}" data-val="${p[1]}" data-job="${p[2]}" data-color="${ser.color}"/>`;
+    s += `<path class="line" clip-path="url(#reveal)" d="${d}" stroke="${ser.color}"/>`;
+    pts.forEach((p,i)=>{
+      const cx=X(p[0]), cy=Y(p[1]);
+      dots += `<circle class="dot" data-x="${cx}" r="7" cx="${cx}" cy="${cy}" fill="${ser.color}" stroke="#ffffff" stroke-width="2.5"/>`;
+      // popup bergantian atas/bawah agar tidak saling menumpuk
+      const pos = (i%2===0) ? "up" : "down";
+      pops += `<div class="pop ${pos}" data-x="${cx}" style="left:${cx/W*100}%;top:${cy/H*100}%;border-left-color:${ser.color}">
+                 <div class="job">${p[2]} · ${p[0]}</div>
+                 <div class="val">${rupiah(p[1])}</div>
+               </div>`;
     });
   });
-  s += `</svg>`;
+  s += dots + `</svg>`;
   document.getElementById("chart").innerHTML = s;
-  bindTips();
-}
-
-function bindTips(){
-  const tip=document.getElementById("tip"), wrap=document.getElementById("wrap");
-  const svg=document.querySelector("#chart svg");
-
-  const show = el => {
-    const v=+el.dataset.val;
-    tip.innerHTML = `<b style="color:${el.dataset.color}">${el.dataset.name} · ${el.dataset.year}</b>
-      ${el.dataset.job}
-      <div class="val">${rupiah(v)}</div>
-      <div class="full">${rupiahPenuh(v)}</div>`;
-    const r=el.getBoundingClientRect(), w=wrap.getBoundingClientRect();
-    let left = r.left - w.left + r.width/2;
-    left = Math.max(90, Math.min(w.width-90, left));
-    tip.style.left = left+"px";
-    tip.style.top  = (r.top - w.top - 10)+"px";
-    tip.style.opacity = 1;
-  };
+  document.getElementById("pops").innerHTML = pops;
+  items = [...document.querySelectorAll("#chart .dot, #pops .pop")];
 
   document.querySelectorAll(".dot").forEach(el=>{
-    el.addEventListener("mouseenter",()=>{
-      if (+getComputedStyle(el).opacity < 0.5) return; // titik belum muncul
-      show(el);
-    });
-    el.addEventListener("mouseleave",()=>{
-      if (pinned) show(pinned); else tip.style.opacity=0;
-    });
-    el.addEventListener("click",e=>{
-      e.stopPropagation();
-      if (+getComputedStyle(el).opacity < 0.5) return;
-      // Hentikan perulangan otomatis dan tampilkan grafik lengkap
-      stopped = true;
-      clearTimeout(timer);
-      svg.classList.add("done");
-      pinned = el;
-      show(el);
-    });
+    el.addEventListener("click",()=>stopAll());
   });
 }
 
-// Klik di area kosong: sembunyikan popup (perulangan tetap berhenti)
-document.addEventListener("click",()=>{
-  if (!stopped) return;
-  pinned = null;
-  document.getElementById("tip").style.opacity = 0;
-});
+function update(cx){
+  document.getElementById("revealRect").setAttribute("width", cx+2);
+  items.forEach(el=>{ if(+el.dataset.x <= cx+0.5) el.classList.add("show"); });
+}
 
-// Putar otomatis terus-menerus: animasi selesai → jeda 2 detik → ulang
-function loop(){
-  if (stopped) return;
-  pinned = null;
-  document.getElementById("tip").style.opacity = 0;
+function run(){
+  cancelAnimationFrame(raf); clearTimeout(timer);
   render();
-  timer = setTimeout(loop, DUR*1000 + 400 + PAUSE);
+  const t0=performance.now(), xs=X(x0), xe=X(x1);
+  const step = now=>{
+    const p=Math.min(1,(now-t0)/DUR);
+    update(xs+(xe-xs)*p);
+    if(p<1) raf=requestAnimationFrame(step);
+    else { update(W); timer=setTimeout(run, PAUSE); }
+  };
+  raf=requestAnimationFrame(step);
+}
+
+// Klik titik → hentikan perulangan, tampilkan grafik lengkap dengan semua popup
+function stopAll(){
+  stopped=true;
+  cancelAnimationFrame(raf); clearTimeout(timer);
+  update(W);
 }
 
 document.getElementById("legend").innerHTML =
   DATA.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
 
-loop();
+run();
 </script>
 </body>
 </html>
