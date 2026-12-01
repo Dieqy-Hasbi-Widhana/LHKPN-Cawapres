@@ -25,6 +25,9 @@
     animation:pop .4s ease-out forwards;transition:r .15s}
   .dot:hover{r:10}
   @keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+  /* Setelah diklik: animasi berhenti dan grafik tampil lengkap */
+  svg.done .line{animation:none;stroke-dashoffset:0}
+  svg.done .dot{animation:none;opacity:1;transform:none}
   #tip{position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-100%);
     background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;
     font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(15,23,42,.18);transition:opacity .15s;z-index:5}
@@ -64,6 +67,8 @@ const DATA = [
 const DUR = 3.2;        // durasi animasi kiri → kanan (detik)
 const PAUSE = 2000;     // jeda sebelum mengulang (milidetik)
 let timer = null;
+let stopped = false;    // true setelah pengguna mengklik sebuah titik
+let pinned = null;      // titik yang sedang dipilih
 
 function rupiah(v){
   const f = n => n.toFixed(1).replace(".", ",").replace(/,0$/, "");
@@ -112,6 +117,8 @@ function render(){
 
 function bindTips(){
   const tip=document.getElementById("tip"), wrap=document.getElementById("wrap");
+  const svg=document.querySelector("#chart svg");
+
   const show = el => {
     const v=+el.dataset.val;
     tip.innerHTML = `<b style="color:${el.dataset.color}">${el.dataset.name} · ${el.dataset.year}</b>
@@ -125,16 +132,40 @@ function bindTips(){
     tip.style.top  = (r.top - w.top - 10)+"px";
     tip.style.opacity = 1;
   };
+
   document.querySelectorAll(".dot").forEach(el=>{
-    el.addEventListener("mouseenter",()=>show(el));
-    el.addEventListener("click",e=>{e.stopPropagation();show(el);});
-    el.addEventListener("mouseleave",()=>tip.style.opacity=0);
+    el.addEventListener("mouseenter",()=>{
+      if (+getComputedStyle(el).opacity < 0.5) return; // titik belum muncul
+      show(el);
+    });
+    el.addEventListener("mouseleave",()=>{
+      if (pinned) show(pinned); else tip.style.opacity=0;
+    });
+    el.addEventListener("click",e=>{
+      e.stopPropagation();
+      if (+getComputedStyle(el).opacity < 0.5) return;
+      // Hentikan perulangan otomatis dan tampilkan grafik lengkap
+      stopped = true;
+      clearTimeout(timer);
+      svg.classList.add("done");
+      pinned = el;
+      show(el);
+    });
   });
 }
-document.addEventListener("click",()=>document.getElementById("tip").style.opacity=0);
+
+// Klik di area kosong: sembunyikan popup (perulangan tetap berhenti)
+document.addEventListener("click",()=>{
+  if (!stopped) return;
+  pinned = null;
+  document.getElementById("tip").style.opacity = 0;
+});
 
 // Putar otomatis terus-menerus: animasi selesai → jeda 2 detik → ulang
 function loop(){
+  if (stopped) return;
+  pinned = null;
+  document.getElementById("tip").style.opacity = 0;
   render();
   timer = setTimeout(loop, DUR*1000 + 400 + PAUSE);
 }
