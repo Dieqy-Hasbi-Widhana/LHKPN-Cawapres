@@ -6,21 +6,18 @@
 <title>Perkembangan Harta Kekayaan</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e2e8f0;padding:16px}
-  .card{width:100%;max-width:980px;margin:0 auto;background:transparent;padding:24px}
-  h1{margin:0 0 4px;font-size:22px}
-  p.sub{margin:0 0 16px;color:#94a3b8;font-size:14px}
-  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-  .legend{display:flex;gap:16px;flex:1;flex-wrap:wrap;font-size:14px}
+  html,body{margin:0;padding:0;background:#ffffff;overflow-x:hidden}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1e293b;padding:16px}
+  .card{width:100%;max-width:980px;margin:0 auto;background:#ffffff;padding:24px}
+  h1{margin:0 0 4px;font-size:22px;color:#0f172a}
+  p.sub{margin:0 0 16px;color:#475569;font-size:14px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:12px;color:#1e293b}
   .legend span{display:flex;align-items:center;gap:6px}
   .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
-  button{background:rgba(255,255,255,.08);color:#e2e8f0;border:1px solid rgba(255,255,255,.18);
-    padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px;transition:.2s}
-  button:hover{background:rgba(255,255,255,.18)}
   .wrap{position:relative}
-  svg{width:100%;height:auto;display:block;overflow:visible}
-  .grid{stroke:rgba(255,255,255,.08)}
-  .axis text{fill:#94a3b8;font-size:12px}
+  svg{width:100%;height:auto;display:block;overflow:hidden}
+  .grid{stroke:#e2e8f0}
+  .axis text{fill:#475569;font-size:12px}
   .line{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;
     stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--dur) linear forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
@@ -29,20 +26,18 @@
   .dot:hover{r:10}
   @keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
   #tip{position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-100%);
-    background:#0b1220;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 14px;
-    font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .15s;z-index:5}
+    background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;
+    font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(15,23,42,.18);transition:opacity .15s;z-index:5}
   #tip b{display:block;font-size:14px}
-  #tip .val{font-size:16px;font-weight:700;margin-top:2px}
+  #tip .val{font-size:16px;font-weight:700;margin-top:2px;color:#0f172a}
+  #tip .full{color:#64748b;font-size:11px}
 </style>
 </head>
 <body>
 <div class="card">
   <h1>Perkembangan Total Harta Kekayaan</h1>
   <p class="sub">Arahkan kursor (atau ketuk) pada titik untuk melihat jabatan dan nilai harta.</p>
-  <div class="bar">
-    <div class="legend" id="legend"></div>
-    <button id="btnReplay">↻ Putar ulang</button>
-  </div>
+  <div class="legend" id="legend"></div>
   <div class="wrap" id="wrap">
     <div id="tip"></div>
     <div id="chart"></div>
@@ -51,7 +46,7 @@
 
 <script>
 const DATA = [
-  { name:"Sugiono", color:"#38bdf8", pts:[
+  { name:"Sugiono", color:"#0ea5e9", pts:[
     [2019, 8509000000,      "Anggota DPR RI"],
     [2022, 10205668000,     "Anggota DPR RI"],
     [2023, 10994176184,     "Anggota DPR RI"],
@@ -66,7 +61,9 @@ const DATA = [
     [2025, 1721413658505,   "Menteri Pertanian"] ]}
 ];
 
-const DUR = 3.2; // detik animasi kiri → kanan
+const DUR = 3.2;        // durasi animasi kiri → kanan (detik)
+const PAUSE = 2000;     // jeda sebelum mengulang (milidetik)
+let timer = null;
 
 function rupiah(v){
   const f = n => n.toFixed(1).replace(".", ",").replace(/,0$/, "");
@@ -86,17 +83,14 @@ function render(){
   const Y = v => T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B);
 
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
-  // grid & sumbu Y
   ticks.forEach(t=>{
     s += `<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/>
           <g class="axis"><text x="${L-10}" y="${Y(t)+4}" text-anchor="end">${rupiah(t)}</text></g>`;
   });
-  // sumbu X
   for(let y=x0;y<=x1;y++){
     s += `<g class="axis"><text x="${X(y)}" y="${H-B+24}" text-anchor="middle">${y}</text></g>`;
     s += `<line class="grid" x1="${X(y)}" x2="${X(y)}" y1="${H-B}" y2="${H-B+5}"/>`;
   }
-  // garis & titik
   DATA.forEach(ser=>{
     const pts = ser.pts.slice().sort((a,b)=>a[0]-b[0]);
     const startFrac = (pts[0][0]-x0)/(x1-x0);
@@ -107,7 +101,7 @@ function render(){
     pts.forEach(p=>{
       const delay = ((p[0]-x0)/(x1-x0))*DUR;
       s += `<circle class="dot" r="7" cx="${X(p[0])}" cy="${Y(p[1])}" fill="${ser.color}"
-              stroke="#0f172a" stroke-width="2.5" style="animation-delay:${delay}s"
+              stroke="#ffffff" stroke-width="2.5" style="animation-delay:${delay}s"
               data-name="${ser.name}" data-year="${p[0]}" data-val="${p[1]}" data-job="${p[2]}" data-color="${ser.color}"/>`;
     });
   });
@@ -123,7 +117,7 @@ function bindTips(){
     tip.innerHTML = `<b style="color:${el.dataset.color}">${el.dataset.name} · ${el.dataset.year}</b>
       ${el.dataset.job}
       <div class="val">${rupiah(v)}</div>
-      <div style="color:#64748b;font-size:11px">${rupiahPenuh(v)}</div>`;
+      <div class="full">${rupiahPenuh(v)}</div>`;
     const r=el.getBoundingClientRect(), w=wrap.getBoundingClientRect();
     let left = r.left - w.left + r.width/2;
     left = Math.max(90, Math.min(w.width-90, left));
@@ -136,16 +130,19 @@ function bindTips(){
     el.addEventListener("click",e=>{e.stopPropagation();show(el);});
     el.addEventListener("mouseleave",()=>tip.style.opacity=0);
   });
-  document.addEventListener("click",()=>tip.style.opacity=0);
+}
+document.addEventListener("click",()=>document.getElementById("tip").style.opacity=0);
+
+// Putar otomatis terus-menerus: animasi selesai → jeda 2 detik → ulang
+function loop(){
+  render();
+  timer = setTimeout(loop, DUR*1000 + 400 + PAUSE);
 }
 
-// legenda
 document.getElementById("legend").innerHTML =
   DATA.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
 
-document.getElementById("btnReplay").onclick=render;
-
-render();
+loop();
 </script>
 </body>
 </html>
