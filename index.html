@@ -6,10 +6,8 @@
 <title>Perkembangan Harta Kekayaan</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(135deg,#0f172a,#1e293b);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e2e8f0;padding:16px}
-  .card{width:100%;max-width:980px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
-    border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  body{margin:0;background:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e2e8f0;padding:16px}
+  .card{width:100%;max-width:980px;margin:0 auto;background:transparent;padding:24px}
   h1{margin:0 0 4px;font-size:22px}
   p.sub{margin:0 0 16px;color:#94a3b8;font-size:14px}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -19,7 +17,6 @@
   button{background:rgba(255,255,255,.08);color:#e2e8f0;border:1px solid rgba(255,255,255,.18);
     padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px;transition:.2s}
   button:hover{background:rgba(255,255,255,.18)}
-  button.active{background:#38bdf8;color:#0f172a;border-color:#38bdf8;font-weight:600}
   .wrap{position:relative}
   svg{width:100%;height:auto;display:block;overflow:visible}
   .grid{stroke:rgba(255,255,255,.08)}
@@ -36,7 +33,6 @@
     font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .15s;z-index:5}
   #tip b{display:block;font-size:14px}
   #tip .val{font-size:16px;font-weight:700;margin-top:2px}
-  .note{margin-top:10px;font-size:12px;color:#64748b}
 </style>
 </head>
 <body>
@@ -45,15 +41,12 @@
   <p class="sub">Arahkan kursor (atau ketuk) pada titik untuk melihat jabatan dan nilai harta.</p>
   <div class="bar">
     <div class="legend" id="legend"></div>
-    <button id="btnLog" class="active">Skala Logaritmik</button>
-    <button id="btnLin">Skala Linear</button>
     <button id="btnReplay">↻ Putar ulang</button>
   </div>
   <div class="wrap" id="wrap">
     <div id="tip"></div>
     <div id="chart"></div>
   </div>
-  <div class="note">Skala logaritmik membantu agar kedua tokoh tetap terlihat jelas meski selisih nilainya sangat besar.</div>
 </div>
 
 <script>
@@ -73,7 +66,6 @@ const DATA = [
     [2025, 1721413658505,   "Menteri Pertanian"] ]}
 ];
 
-let logScale = true;
 const DUR = 3.2; // detik animasi kiri → kanan
 
 function rupiah(v){
@@ -90,23 +82,14 @@ function render(){
   const x0=Math.min(...years), x1=Math.max(...years);
   const X = y => L + (y-x0)/(x1-x0)*(W-L-R);
 
-  let yMin,yMax,ticks;
-  if (logScale){
-    yMin=5e9; yMax=3e12;
-    ticks=[1e10,1e11,1e12];
-  } else {
-    yMin=0; yMax=2e12;
-    ticks=[0,5e11,1e12,1.5e12,2e12];
-  }
-  const Y = v => logScale
-    ? T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B)
-    : T + (1-(v-yMin)/(yMax-yMin))*(H-T-B);
+  const yMin=5e9, yMax=3e12, ticks=[1e10,1e11,1e12];
+  const Y = v => T + (1-(Math.log10(v)-Math.log10(yMin))/(Math.log10(yMax)-Math.log10(yMin)))*(H-T-B);
 
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   // grid & sumbu Y
   ticks.forEach(t=>{
     s += `<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/>
-          <g class="axis"><text x="${L-10}" y="${Y(t)+4}" text-anchor="end">${t===0?"Rp 0":rupiah(t)}</text></g>`;
+          <g class="axis"><text x="${L-10}" y="${Y(t)+4}" text-anchor="end">${rupiah(t)}</text></g>`;
   });
   // sumbu X
   for(let y=x0;y<=x1;y++){
@@ -114,11 +97,11 @@ function render(){
     s += `<line class="grid" x1="${X(y)}" x2="${X(y)}" y1="${H-B}" y2="${H-B+5}"/>`;
   }
   // garis & titik
-  DATA.forEach((ser,si)=>{
+  DATA.forEach(ser=>{
     const pts = ser.pts.slice().sort((a,b)=>a[0]-b[0]);
     const startFrac = (pts[0][0]-x0)/(x1-x0);
     const endFrac   = (pts[pts.length-1][0]-x0)/(x1-x0);
-    const d = pts.map((p,i)=>(i?"L":"M")+X(p[0])+" "+Y(p[2-1])).join(" ");
+    const d = pts.map((p,i)=>(i?"L":"M")+X(p[0])+" "+Y(p[1])).join(" ");
     s += `<path class="line" pathLength="1" d="${d}" stroke="${ser.color}"
             style="--dur:${(endFrac-startFrac)*DUR}s;animation-delay:${startFrac*DUR}s"/>`;
     pts.forEach(p=>{
@@ -160,10 +143,6 @@ function bindTips(){
 document.getElementById("legend").innerHTML =
   DATA.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
 
-// tombol
-const bLog=document.getElementById("btnLog"), bLin=document.getElementById("btnLin");
-bLog.onclick=()=>{logScale=true;bLog.classList.add("active");bLin.classList.remove("active");render();};
-bLin.onclick=()=>{logScale=false;bLin.classList.add("active");bLog.classList.remove("active");render();};
 document.getElementById("btnReplay").onclick=render;
 
 render();
